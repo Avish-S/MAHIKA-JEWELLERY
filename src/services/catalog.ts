@@ -11,30 +11,63 @@ import type {
   ProductQuery,
   Review,
 } from "@/types";
+import { STOREFRONT_TAG } from "./cache-tags";
+import { unstable_cache } from "next/cache";
 
 /* ============================================================= Taxonomy === */
 
+// Cross-request cached raw reads. The catalogue is identical for every visitor,
+// so the whole-table reads are held in Next's data cache and reused across
+// navigations instead of hitting Supabase each time. Admin writes purge these
+// via `revalidateTag(STOREFRONT_TAG, { expire: 0 })` (see admin.ts) so edits show at
+// once; the 60-second revalidate is only a safety net.
+const listCategories = unstable_cache(
+  () => db.list<Category>("categories"),
+  ["catalog:categories"],
+  { tags: [STOREFRONT_TAG], revalidate: 60 },
+);
+const listCollections = unstable_cache(
+  () => db.list<Collection>("collections"),
+  ["catalog:collections"],
+  { tags: [STOREFRONT_TAG], revalidate: 60 },
+);
+const listProducts = unstable_cache(
+  () => db.list<Product>("products"),
+  ["catalog:products"],
+  { tags: [STOREFRONT_TAG], revalidate: 60 },
+);
+const listFilterGroups = unstable_cache(
+  () => db.list<FilterGroup>("filter_groups"),
+  ["catalog:filter_groups"],
+  { tags: [STOREFRONT_TAG], revalidate: 60 },
+);
+const listFilterOptions = unstable_cache(
+  () => db.list<FilterOption>("filter_options"),
+  ["catalog:filter_options"],
+  { tags: [STOREFRONT_TAG], revalidate: 60 },
+);
+
 export async function getCategories(includeHidden = false) {
-  const all = await db.list<Category>("categories");
+  const all = await listCategories();
   return all
     .filter((c) => includeHidden || c.visible)
     .sort((a, b) => a.order - b.order);
 }
 
 export async function getCategoryBySlug(slug: string) {
-  const all = await db.list<Category>("categories");
+  const all = await listCategories();
   return all.find((c) => c.slug === slug) ?? null;
 }
 
 export async function getCollections(includeHidden = false) {
-  const all = await db.list<Collection>("collections");
+  const all = await listCollections();
   return all
     .filter((c) => includeHidden || c.visible)
     .sort((a, b) => a.order - b.order);
 }
 
 export async function getCollectionBySlug(slug: string) {
-  const all = await db.list<Collection>("collections");
+  const all = await listCollections();
   return all.find((c) => c.slug === slug) ?? null;
 }
 
@@ -70,8 +103,8 @@ export async function getFilterGroups(opts?: {
   scope?: Product[];
 }): Promise<ResolvedFilterGroup[]> {
   const [groups, options, cats, cols] = await Promise.all([
-    db.list<FilterGroup>("filter_groups"),
-    db.list<FilterOption>("filter_options"),
+    listFilterGroups(),
+    listFilterOptions(),
     getCategories(),
     getCollections(),
   ]);
@@ -133,7 +166,7 @@ export async function getFilterGroups(opts?: {
 /* ============================================================== Products === */
 
 async function getActiveProducts() {
-  const all = await db.list<Product>("products");
+  const all = await listProducts();
   return all.filter((p) => p.status === "active");
 }
 
@@ -185,7 +218,7 @@ export async function queryProducts(
     status = "active",
   } = query;
 
-  const all = await db.list<Product>("products");
+  const all = await listProducts();
 
   const [cats, cols] = await Promise.all([getCategories(), getCollections()]);
   const categoryIdBySlug = new Map(cats.map((c) => [c.slug, c.id]));
@@ -262,7 +295,7 @@ export async function queryProducts(
 }
 
 export async function getProductBySlug(slug: string) {
-  const all = await db.list<Product>("products");
+  const all = await listProducts();
   return all.find((p) => p.slug === slug) ?? null;
 }
 
@@ -272,7 +305,7 @@ export async function getProductById(id: string) {
 
 export async function getProductsByIds(ids: string[]) {
   if (!ids.length) return [];
-  const all = await db.list<Product>("products");
+  const all = await listProducts();
   const map = new Map(all.map((p) => [p.id, p]));
   return ids.map((id) => map.get(id)).filter((p): p is Product => Boolean(p));
 }

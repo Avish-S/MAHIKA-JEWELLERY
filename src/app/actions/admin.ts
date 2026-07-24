@@ -21,9 +21,10 @@ import type {
   Settings,
   Warehouse,
 } from "@/types";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { STOREFRONT_TAG } from "@/services/cache-tags";
 
 /**
  * Admin mutations (Spec Doc 1B).
@@ -67,6 +68,11 @@ async function audit(
 }
 
 function revalidateStorefront() {
+  // Purge the cached storefront data reads (see services/cache-tags.ts) so an
+  // edit shows on the next visit, then refresh the rendered pages themselves.
+  // `{ expire: 0 }` forces the tagged entries to refetch immediately (verified
+  // against Next 16's cache — a plain single-arg call is no longer valid here).
+  revalidateTag(STOREFRONT_TAG, { expire: 0 });
   revalidatePath("/", "layout");
 }
 

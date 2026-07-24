@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Hide the floating Next.js dev-tools indicator (the "N" button). It only ever
+  // appears in `next dev`; this removes it there too so the admin console is
+  // uncluttered while working locally.
+  devIndicators: false,
+
   images: {
     // Seed photography (Unsplash) plus Supabase Storage, which is where the
     // owner's own uploads land via the admin Media Library. The `**.supabase.co`
