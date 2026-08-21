@@ -10,7 +10,8 @@
     "dev:local": "node scripts/dev-local.mjs",
     "seed:supabase": "tsx scripts/seed-supabase.ts",
     "seed:supabase:force": "tsx scripts/seed-supabase.ts --force",
-    "verify:supabase": "tsx scripts/verify-supabase.ts"
+    "verify:supabase": "tsx scripts/verify-supabase.ts",
+    "verify:shiprocket": "tsx scripts/verify-shiprocket.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.110.8",
