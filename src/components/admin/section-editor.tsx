@@ -4,6 +4,7 @@ import { saveSectionConfigAction, type ActionState } from "@/app/actions/admin";
 import { Panel } from "@/components/admin/shell";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Textarea } from "@/components/ui/input";
+import { ImageInput } from "@/components/admin/image-input";
 import { iconNames } from "@/components/ui/icon";
 import type { HomepageSection } from "@/types";
 import { AlertCircle, Check, Plus, Trash2 } from "lucide-react";
@@ -30,11 +31,11 @@ const SCHEMAS: Record<
     key: "slides",
     label: "Slides",
     fields: [
+      { name: "image", label: "Slide image", type: "image" },
       { name: "title", label: "Title" },
       { name: "subtitle", label: "Subtitle" },
       { name: "body", label: "Body", type: "textarea" },
-      { name: "image", label: "Image URL" },
-      { name: "imageAlt", label: "Image alt text" },
+      { name: "imageAlt", label: "Image alt text (accessibility)" },
       { name: "ctaLabel", label: "Button label" },
       { name: "ctaHref", label: "Button link" },
     ],
@@ -61,10 +62,10 @@ const SCHEMAS: Record<
     key: "tiles",
     label: "Tiles",
     fields: [
+      { name: "image", label: "Tile image", type: "image" },
       { name: "title", label: "Title" },
       { name: "subtitle", label: "Subtitle" },
-      { name: "image", label: "Image URL" },
-      { name: "imageAlt", label: "Image alt text" },
+      { name: "imageAlt", label: "Image alt text (accessibility)" },
       { name: "ctaLabel", label: "Link label" },
       { name: "ctaHref", label: "Link href" },
     ],
@@ -152,7 +153,7 @@ export function SectionEditor({ section }: { section: HomepageSection }) {
           actions={
             <Button type="button" size="sm" variant="outline" onClick={addRow}>
               <Plus className="h-3 w-3" aria-hidden />
-              Add
+              Add {schema.label.toLowerCase().replace(/s$/, "")}
             </Button>
           }
         >
@@ -187,6 +188,22 @@ export function SectionEditor({ section }: { section: HomepageSection }) {
                             j === i ? { ...r, [field.name]: v } : r,
                           ),
                         );
+
+                      if (field.type === "image") {
+                        return (
+                          <Field
+                            key={field.name}
+                            label={field.label}
+                            className="sm:col-span-2"
+                          >
+                            <ImageInput
+                              value={value}
+                              onChange={(v) => update(v)}
+                              alt={String(row.imageAlt ?? "")}
+                            />
+                          </Field>
+                        );
+                      }
 
                       if (field.type === "icon") {
                         return (
