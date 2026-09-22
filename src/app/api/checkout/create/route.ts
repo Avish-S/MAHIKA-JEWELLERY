@@ -39,7 +39,17 @@ export async function POST(request: Request) {
     );
   }
 
-  assertPaymentsSafe();
+  try {
+    // Hard guard against taking mock/fake money in production. If payments are
+    // enabled in Settings but no real provider is configured yet, degrade to a
+    // clean "coming soon" message instead of throwing a 500 at the customer.
+    assertPaymentsSafe();
+  } catch {
+    return NextResponse.json(
+      { message: "Online payments are being set up. Please check back shortly." },
+      { status: 503 },
+    );
+  }
 
   const payload = await request.json().catch(() => null);
   const parsed = schema.safeParse(payload);
